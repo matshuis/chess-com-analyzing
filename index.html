@@ -42,9 +42,47 @@
       </aside>
 
       <section id="board-pane">
+        <section id="game-summary" aria-labelledby="summary-heading" hidden>
+          <div class="summary-heading">
+            <div>
+              <h2 id="summary-heading">Game summary</h2>
+              <p id="summary-game-label"></p>
+            </div>
+            <button id="btn-review-moves" type="button">Review moves</button>
+          </div>
+          <p id="summary-status" role="status" aria-live="polite"></p>
+          <progress id="summary-progress" max="1" value="0" aria-label="Game analysis progress"></progress>
+          <div id="summary-scorecards">
+            <article class="summary-player-card">
+              <h3 id="summary-white-name">White</h3>
+              <p class="summary-accuracy">Estimated accuracy <strong id="summary-white-accuracy">—</strong></p>
+              <dl class="summary-counts">
+                <div><dt>Blunders</dt><dd id="summary-white-blunders">—</dd></div>
+                <div><dt>Mistakes</dt><dd id="summary-white-mistakes">—</dd></div>
+                <div><dt>Good</dt><dd id="summary-white-good">—</dd></div>
+                <div><dt>Brilliant</dt><dd id="summary-white-brilliant">—</dd></div>
+              </dl>
+            </article>
+            <article class="summary-player-card">
+              <h3 id="summary-black-name">Black</h3>
+              <p class="summary-accuracy">Estimated accuracy <strong id="summary-black-accuracy">—</strong></p>
+              <dl class="summary-counts">
+                <div><dt>Blunders</dt><dd id="summary-black-blunders">—</dd></div>
+                <div><dt>Mistakes</dt><dd id="summary-black-mistakes">—</dd></div>
+                <div><dt>Good</dt><dd id="summary-black-good">—</dd></div>
+                <div><dt>Brilliant</dt><dd id="summary-black-brilliant">—</dd></div>
+              </dl>
+            </article>
+          </div>
+          <p class="summary-note">Stockfish estimate, not Chess.com accuracy. Move labels use engine evaluation loss.</p>
+        </section>
+
         <div id="game-header">
-          <h2 id="game-title">Select a game</h2>
-          <p id="game-subtitle"></p>
+          <div>
+            <h2 id="game-title">Select a game</h2>
+            <p id="game-subtitle"></p>
+          </div>
+          <button id="btn-game-summary" type="button" hidden>Game summary</button>
         </div>
         <div id="champion-controls">
           <label for="champion-checkpoint">Checkpoint</label>

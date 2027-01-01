@@ -7,6 +7,8 @@ const APP_SHELL = [
   "./pieces.svg",
   "./manifest.webmanifest",
   "./app-icon.svg",
+  "./vendor/stockfish/stockfish-19-lite-single.js",
+  "./vendor/stockfish/stockfish-19-lite-single.wasm",
 ];
 const APP_SHELL_PATHS = new Set(
   APP_SHELL.map((asset) => new URL(asset, self.registration.scope).pathname),

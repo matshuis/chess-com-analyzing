@@ -44,6 +44,21 @@ The app shell is cached for offline startup. Loading games from chess.com
 and playing against the Python champion still require their respective
 network services.
 
+### Game summaries
+
+Selecting a game first shows per-player estimated accuracy and counts for
+blunders, mistakes, good, and brilliant moves. Stockfish 19 Lite analyzes
+the game in the browser at 100 ms per position; the engine files are about
+1.8 MB and are cached with the PWA shell. Accuracy is an engine estimate,
+not Chess.com's score. Move labels use centipawn-loss thresholds: blunder
+at 300 cp, mistake at 100 cp, and good at 50 cp or less. Brilliant means
+the engine's best move that also sacrifices at least two pawns while
+keeping centipawn loss to 20 or less.
+
+The bundled Stockfish.js 19 Lite single-threaded engine is GPL-3.0, like
+this repository. Its upstream source is
+[nmrugg/stockfish.js](https://github.com/nmrugg/stockfish.js).
+
 The web UI fetches archives directly from chess.com's public API
 (`https://api.chess.com/pub/player/<user>/games/archives`). Games
 appear in the list incrementally as each monthly archive arrives.
