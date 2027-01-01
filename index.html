@@ -61,8 +61,12 @@
           <svg
             id="evaluation-chart"
             viewBox="0 0 640 180"
-            role="img"
-            aria-label="Stockfish evaluation through the game; positive values favor White"
+            role="slider"
+            tabindex="0"
+            aria-label="Game evaluation. Click or use arrow keys to review positions."
+            aria-valuemin="0"
+            aria-valuemax="0"
+            aria-valuenow="0"
             hidden
           ></svg>
           <div id="summary-mate-alert" role="status" hidden></div>
@@ -70,6 +74,11 @@
             <p id="summary-key-moment-text"></p>
             <button id="btn-jump-key-moment" type="button">Review turning point</button>
           </div>
+          <section id="defining-moments" hidden>
+            <h3>Defining moments</h3>
+            <p>Select a move to jump to it on the board.</p>
+            <ol id="defining-moment-list"></ol>
+          </section>
           <div id="summary-scorecards">
             <article class="summary-player-card">
               <h3 id="summary-white-name">White</h3>
@@ -77,6 +86,7 @@
               <dl class="summary-counts">
                 <div><dt>Blunders</dt><dd id="summary-white-blunders">—</dd></div>
                 <div><dt>Mistakes</dt><dd id="summary-white-mistakes">—</dd></div>
+                <div><dt>Inaccuracies</dt><dd id="summary-white-inaccuracies">—</dd></div>
                 <div><dt>Good</dt><dd id="summary-white-good">—</dd></div>
                 <div><dt>Brilliant</dt><dd id="summary-white-brilliant">—</dd></div>
               </dl>
@@ -87,12 +97,13 @@
               <dl class="summary-counts">
                 <div><dt>Blunders</dt><dd id="summary-black-blunders">—</dd></div>
                 <div><dt>Mistakes</dt><dd id="summary-black-mistakes">—</dd></div>
+                <div><dt>Inaccuracies</dt><dd id="summary-black-inaccuracies">—</dd></div>
                 <div><dt>Good</dt><dd id="summary-black-good">—</dd></div>
                 <div><dt>Brilliant</dt><dd id="summary-black-brilliant">—</dd></div>
               </dl>
             </article>
           </div>
-          <p class="summary-note">Stockfish estimate, not Chess.com accuracy. The graph uses White's perspective; red marks blunders and amber marks mistakes.</p>
+          <p class="summary-note">Stockfish estimate, not Chess.com accuracy. The graph uses White's perspective; red marks blunders, amber mistakes, and gray inaccuracies.</p>
         </section>
 
         <div id="game-header">
@@ -102,6 +113,8 @@
           </div>
           <div class="game-header-actions">
             <button id="btn-back-games" class="back-to-games" type="button" hidden>Back to games</button>
+            <button id="btn-previous-moment" class="moment-nav" type="button" aria-label="Previous defining moment" title="Previous defining moment" hidden>‹ Moment</button>
+            <button id="btn-next-moment" class="moment-nav" type="button" aria-label="Next defining moment" title="Next defining moment" hidden>Moment ›</button>
             <button id="btn-game-summary" type="button" hidden>Game summary</button>
           </div>
         </div>

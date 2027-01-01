@@ -61,12 +61,12 @@ test("engine scores produce separate per-side accuracy and move counts", () => {
   `);
 
   assert.deepEqual(
-    [summary.white.blunders, summary.white.mistakes, summary.white.good, summary.white.brilliant],
-    [1, 0, 1, 0],
+    [summary.white.blunders, summary.white.mistakes, summary.white.inaccuracies, summary.white.good, summary.white.brilliant],
+    [1, 0, 0, 1, 0],
   );
   assert.deepEqual(
-    [summary.black.blunders, summary.black.mistakes, summary.black.good, summary.black.brilliant],
-    [0, 1, 0, 1],
+    [summary.black.blunders, summary.black.mistakes, summary.black.inaccuracies, summary.black.good, summary.black.brilliant],
+    [0, 1, 0, 0, 1],
   );
   for (const side of ["white", "black"]) {
     assert.ok(summary[side].accuracy >= 0 && summary[side].accuracy <= 100);
@@ -138,4 +138,36 @@ test("evaluation chart is unhidden after positions are rendered", () => {
   assert.ok(chart.children.some(child => child.tagName === "polyline"));
   run('renderEvaluationChart({ positions: [], moves: [] })');
   assert.equal(chart.attributes.has("hidden"), true);
+});
+
+test("50-to-99 centipawn losses become navigable defining inaccuracies", () => {
+  const run = setup();
+  const summary = run(`
+    const positions = [initialPosition(), initialPosition()];
+    positions[0].sideToMove = "w";
+    positions[1].sideToMove = "b";
+    summarizeEngineScores(positions, [100, -25], ["e2e4"], ["a2a3"]);
+  `);
+
+  assert.equal(summary.white.inaccuracies, 1);
+  assert.equal(summary.moves[0].category, "Inaccuracy");
+  assert.equal(summary.definingMoments.length, 1);
+  assert.equal(summary.definingMoments[0].ply, 1);
+});
+
+test("adjacent defining moments are found in move order without wrapping", () => {
+  const run = setup();
+  const result = run(`
+    activeGameAnalysis = {
+      definingMoments: [{ ply: 2 }, { ply: 5 }, { ply: 9 }],
+    };
+    state.ply = 5;
+    ({
+      previous: adjacentDefiningMoment(-1).ply,
+      next: adjacentDefiningMoment(1).ply,
+    });
+  `);
+
+  assert.equal(result.previous, 2);
+  assert.equal(result.next, 9);
 });

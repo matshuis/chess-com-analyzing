@@ -1120,9 +1120,13 @@ const els = {
   summaryKeyMoment: document.getElementById("summary-key-moment"),
   summaryKeyMomentText: document.getElementById("summary-key-moment-text"),
   btnJumpKeyMoment: document.getElementById("btn-jump-key-moment"),
+  definingMoments: document.getElementById("defining-moments"),
+  definingMomentList: document.getElementById("defining-moment-list"),
   btnReviewMoves: document.getElementById("btn-review-moves"),
   btnBackGames: document.getElementById("btn-back-games"),
   btnSummaryBackGames: document.getElementById("btn-summary-back-games"),
+  btnPreviousMoment: document.getElementById("btn-previous-moment"),
+  btnNextMoment: document.getElementById("btn-next-moment"),
   btnGameSummary: document.getElementById("btn-game-summary"),
   boardAndMoves: document.getElementById("board-and-moves"),
   board:        document.getElementById("board"),
@@ -1445,6 +1449,14 @@ function renderMoveList() {
             span.classList.add("suggestion");
           }
         }
+        const engineMove = activeGameAnalysis?.moves[ply];
+        if (engineMove?.category) {
+          span.classList.add(`engine-${engineMove.category.toLowerCase()}`);
+          const engineHint = `Stockfish: ${engineMove.category}; `
+            + `${formatMoveEvaluationLoss(engineMove.lossCp)}. `
+            + `Best: ${formatUciMove(engineMove.bestMove)}.`;
+          span.title = span.title ? `${span.title} — ${engineHint}` : engineHint;
+        }
         span.dataset.ply = positionIdx;
         span.addEventListener("click", () => setPly(positionIdx));
       } else {
@@ -1477,10 +1489,48 @@ function setPly(p) {
   renderHangingWarning();
   renderOpeningInfo();
   renderForkArrows();
+  updateEvaluationChartValue();
+  updateMomentNavigation();
   // Selecting a different ply clears any in-progress move pickup.
   freePlay.selected = -1;
   freePlay.legalForSelected = [];
   renderSelection();
+}
+
+function updateEvaluationChartValue() {
+  if (!activeGameAnalysis) return;
+  const maxPly = activeGameAnalysis.positions.length - 1;
+  els.evaluationChart.setAttribute("aria-valuemax", String(maxPly));
+  els.evaluationChart.setAttribute("aria-valuenow", String(state.ply));
+  els.evaluationChart.setAttribute(
+    "aria-valuetext",
+    `Position ${state.ply} of ${maxPly}`,
+  );
+}
+
+function jumpToGamePly(ply) {
+  if (state.selectedGameIdx < 0) return;
+  setReviewView("moves");
+  setPly(ply);
+}
+
+function adjacentDefiningMoment(direction) {
+  const moments = activeGameAnalysis?.definingMoments || [];
+  return direction < 0
+    ? moments.slice().reverse().find((moment) => moment.ply < state.ply)
+    : moments.find((moment) => moment.ply > state.ply);
+}
+
+function updateMomentNavigation() {
+  const moments = activeGameAnalysis?.definingMoments || [];
+  const visible = appMode === "review"
+    && reviewPage === "game"
+    && reviewView === "moves"
+    && moments.length > 0;
+  els.btnPreviousMoment.hidden = !visible;
+  els.btnNextMoment.hidden = !visible;
+  els.btnPreviousMoment.disabled = !adjacentDefiningMoment(-1);
+  els.btnNextMoment.disabled = !adjacentDefiningMoment(1);
 }
 
 function renderEngineMoveFeedback() {
@@ -2360,6 +2410,7 @@ function setReviewView(view) {
     || showSummary;
   els.btnBackGames.hidden = appMode !== "review" || state.selectedGameIdx < 0 || showSummary;
   els.btnSummaryBackGames.hidden = appMode !== "review" || state.selectedGameIdx < 0 || !showSummary;
+  updateMomentNavigation();
 }
 
 function setReviewPage(page) {
@@ -2371,6 +2422,7 @@ function setReviewPage(page) {
     "game-selection",
     appMode === "review" && page === "selection",
   );
+  updateMomentNavigation();
 }
 
 function updateGameSummary(summary) {
@@ -2379,7 +2431,7 @@ function updateGameSummary(summary) {
     const stats = summary[side];
     document.getElementById(`summary-${side}-accuracy`).textContent =
       stats.accuracy == null ? "—" : `${stats.accuracy.toFixed(1)}%`;
-    for (const category of ["blunders", "mistakes", "good", "brilliant"]) {
+    for (const category of ["blunders", "mistakes", "inaccuracies", "good", "brilliant"]) {
       document.getElementById(`summary-${side}-${category}`).textContent =
         String(stats[category]);
     }
@@ -2403,10 +2455,14 @@ function updateGameSummary(summary) {
   if (keyMove) {
     const moveNumber = Math.ceil(keyMove.ply / 2);
     const loss = formatMoveEvaluationLoss(keyMove.lossCp);
+    const side = keyMove.side[0].toUpperCase() + keyMove.side.slice(1);
     els.summaryKeyMomentText.textContent =
-      `Biggest swing: ${keyMove.side} move ${moveNumber} `
+      `Biggest swing: ${side} move ${moveNumber} `
       + `(${keyMove.playedSan || formatUciMove(keyMove.playedMove)}), ${loss}.`;
   }
+  renderDefiningMoments(summary);
+  renderMoveList();
+  updateMomentNavigation();
   renderEngineMoveFeedback();
 }
 
@@ -2414,7 +2470,7 @@ function clearGameAnalysisView() {
   activeGameAnalysis = null;
   for (const side of ["white", "black"]) {
     document.getElementById(`summary-${side}-accuracy`).textContent = "—";
-    for (const category of ["blunders", "mistakes", "good", "brilliant"]) {
+    for (const category of ["blunders", "mistakes", "inaccuracies", "good", "brilliant"]) {
       document.getElementById(`summary-${side}-${category}`).textContent = "—";
     }
   }
@@ -2422,7 +2478,33 @@ function clearGameAnalysisView() {
   els.evaluationChart.setAttribute("hidden", "");
   els.summaryMateAlert.hidden = true;
   els.summaryKeyMoment.hidden = true;
+  els.definingMomentList.replaceChildren();
+  els.definingMoments.hidden = true;
   els.engineMoveFeedback.hidden = true;
+  updateMomentNavigation();
+}
+
+function renderDefiningMoments(summary) {
+  const moments = summary.definingMoments || [];
+  els.definingMomentList.replaceChildren();
+  els.definingMoments.hidden = moments.length === 0;
+  for (const moment of moments) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    const moveNumber = Math.ceil(moment.ply / 2);
+    const side = moment.side[0].toUpperCase() + moment.side.slice(1);
+    const loss = moment.lossCp >= 99_000
+      ? "mate evaluation"
+      : `${(moment.lossCp / 100).toFixed(1)} eval loss`;
+    button.type = "button";
+    button.className = `moment-${moment.category.toLowerCase()}`;
+    button.textContent =
+      `${side} · ${moveNumber}. ${moment.playedSan || formatUciMove(moment.playedMove)}`
+      + ` · ${moment.category} · ${loss}`;
+    button.addEventListener("click", () => jumpToGamePly(moment.ply));
+    item.appendChild(button);
+    els.definingMomentList.appendChild(item);
+  }
 }
 
 function renderEvaluationChart(summary) {
@@ -2432,6 +2514,9 @@ function renderEvaluationChart(summary) {
   chart.replaceChildren();
   chart.toggleAttribute("hidden", evaluations.length === 0);
   if (!evaluations.length) return;
+  chart.setAttribute("aria-valuemax", String(evaluations.length - 1));
+  chart.setAttribute("aria-valuenow", String(state.ply));
+  chart.setAttribute("aria-valuetext", `Position ${state.ply} of ${evaluations.length - 1}`);
 
   const add = (name, attributes, text = "") => {
     const node = document.createElementNS(namespace, name);
@@ -2462,13 +2547,13 @@ function renderEvaluationChart(summary) {
   });
 
   for (const move of summary.moves) {
-    if (move.lossCp < 100) continue;
+    if (!["Blunder", "Mistake", "Inaccuracy", "Brilliant"].includes(move.category)) continue;
     const position = evaluations[move.ply];
     add("circle", {
       cx: xFor(move.ply),
       cy: yFor(position.whiteScore),
-      r: move.lossCp >= 300 ? 4 : 3,
-      class: move.lossCp >= 300 ? "eval-blunder" : "eval-mistake",
+      r: move.category === "Blunder" ? 4 : 3,
+      class: `eval-${move.category.toLowerCase()}`,
     });
   }
 }
@@ -2532,8 +2617,8 @@ function summarizeEngineScores(
   sanMoves = [],
 ) {
   const summary = {
-    white: { accuracyTotal: 0, moveCount: 0, blunders: 0, mistakes: 0, good: 0, brilliant: 0 },
-    black: { accuracyTotal: 0, moveCount: 0, blunders: 0, mistakes: 0, good: 0, brilliant: 0 },
+    white: { accuracyTotal: 0, moveCount: 0, blunders: 0, mistakes: 0, inaccuracies: 0, good: 0, brilliant: 0 },
+    black: { accuracyTotal: 0, moveCount: 0, blunders: 0, mistakes: 0, inaccuracies: 0, good: 0, brilliant: 0 },
   };
   const moveSummaries = [];
   const positionSummaries = positions.map((position, ply) => {
@@ -2573,6 +2658,9 @@ function summarizeEngineScores(
     } else if (centipawnLoss >= 100) {
       stats.mistakes++;
       category = "Mistake";
+    } else if (centipawnLoss > 50) {
+      stats.inaccuracies++;
+      category = "Inaccuracy";
     } else if (centipawnLoss <= 50) {
       stats.good++;
       category = "Good";
@@ -2613,11 +2701,14 @@ function summarizeEngineScores(
         : (matePosition.sideToMove === "w" ? "Black" : "White"),
     }
     : null;
+  const definingMoments = moveSummaries.filter((move) =>
+    ["Blunder", "Mistake", "Inaccuracy", "Brilliant"].includes(move.category));
 
   return {
     ...summary,
     positions: positionSummaries,
     moves: moveSummaries,
+    definingMoments,
     keyMomentIndex,
     mateAlert,
   };
@@ -3393,8 +3484,35 @@ function init() {
   els.btnJumpKeyMoment.addEventListener("click", () => {
     const moveIndex = activeGameAnalysis?.keyMomentIndex;
     if (moveIndex == null) return;
-    setReviewView("moves");
-    setPly(moveIndex + 1);
+    jumpToGamePly(moveIndex + 1);
+  });
+  els.btnPreviousMoment.addEventListener("click", () => {
+    const moment = adjacentDefiningMoment(-1);
+    if (moment) jumpToGamePly(moment.ply);
+  });
+  els.btnNextMoment.addEventListener("click", () => {
+    const moment = adjacentDefiningMoment(1);
+    if (moment) jumpToGamePly(moment.ply);
+  });
+  els.evaluationChart.addEventListener("click", (event) => {
+    const positions = activeGameAnalysis?.positions;
+    const rect = els.evaluationChart.getBoundingClientRect();
+    if (!positions?.length || rect.width === 0) return;
+    const chartX = (event.clientX - rect.left) * 640 / rect.width;
+    const progress = Math.max(0, Math.min(1, (chartX - 24) / (616 - 24)));
+    jumpToGamePly(Math.round(progress * (positions.length - 1)));
+  });
+  els.evaluationChart.addEventListener("keydown", (event) => {
+    if (!activeGameAnalysis) return;
+    const lastPly = activeGameAnalysis.positions.length - 1;
+    let targetPly = state.ply;
+    if (event.key === "ArrowLeft") targetPly--;
+    else if (event.key === "ArrowRight") targetPly++;
+    else if (event.key === "Home") targetPly = 0;
+    else if (event.key === "End") targetPly = lastPly;
+    else return;
+    event.preventDefault();
+    jumpToGamePly(Math.max(0, Math.min(lastPly, targetPly)));
   });
   document.getElementById("btn-champion").addEventListener("click", startChampionPlay);
   document.getElementById("btn-champion-retry").addEventListener("click", requestChampionReply);

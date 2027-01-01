@@ -249,6 +249,8 @@ body.play-mode #game-summary {
 
 #evaluation-chart .eval-blunder { fill: var(--loss); }
 #evaluation-chart .eval-mistake { fill: #e0b75f; }
+#evaluation-chart .eval-inaccuracy { fill: var(--muted); }
+#evaluation-chart .eval-brilliant { fill: var(--accent); }
 
 #summary-mate-alert {
   padding: 0.55rem 0.7rem;
@@ -283,6 +285,53 @@ body.play-mode #game-summary {
   color: white;
   cursor: pointer;
 }
+
+#defining-moments h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+#defining-moments > p {
+  margin: 0 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+#defining-moments[hidden] {
+  display: none;
+}
+
+#defining-moment-list {
+  display: grid;
+  gap: 0.3rem;
+  max-height: 10rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#defining-moment-list button {
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+#defining-moment-list button:hover {
+  filter: brightness(1.15);
+}
+
+#defining-moment-list .moment-blunder { border-left-color: var(--loss); }
+#defining-moment-list .moment-mistake { border-left-color: #e0b75f; }
+#defining-moment-list .moment-inaccuracy { border-left-color: var(--muted); }
+#defining-moment-list .moment-brilliant { border-left-color: var(--accent); }
 
 #summary-scorecards {
   display: grid;
@@ -532,6 +581,21 @@ body.games-collapsed main {
 #game-header a  { color: var(--accent); text-decoration: none; }
 #game-header a:hover { text-decoration: underline; }
 
+.moment-nav {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.moment-nav:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* ---- Player bars (top & bottom of the board) -------------------- */
 .player-bar {
   display: flex;
@@ -755,6 +819,19 @@ body.games-collapsed main {
   color: var(--muted);
   margin-left: 0.15rem;
 }
+#move-list .ply.engine-blunder::before,
+#move-list .ply.engine-mistake::before,
+#move-list .ply.engine-inaccuracy::before,
+#move-list .ply.engine-good::before,
+#move-list .ply.engine-brilliant::before {
+  margin-right: 0.25rem;
+  font-size: 0.65rem;
+}
+#move-list .ply.engine-blunder::before { content: "\25CF"; color: var(--loss); }
+#move-list .ply.engine-mistake::before { content: "\25CF"; color: #e0b75f; }
+#move-list .ply.engine-inaccuracy::before { content: "\25CF"; color: var(--muted); }
+#move-list .ply.engine-good::before { content: "\25CF"; color: var(--win); }
+#move-list .ply.engine-brilliant::before { content: "\2726"; color: var(--accent); }
 #move-list .ply .eval {
   color: var(--muted);
   font-size: 0.75rem;
@@ -1069,6 +1146,20 @@ body.games-collapsed main {
   .back-to-games {
     padding: 0.35rem 0.45rem;
     font-size: 0.78rem;
+  }
+
+  .game-header-actions {
+    gap: 0.2rem;
+  }
+
+  .moment-nav {
+    padding: 0.3rem 0.35rem;
+    font-size: 0.72rem;
+  }
+
+  #defining-moment-list button {
+    padding: 0.4rem 0.45rem;
+    font-size: 0.75rem;
   }
 
   #champion-controls {

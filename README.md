@@ -51,17 +51,18 @@ blunders, mistakes, good, and brilliant moves. Stockfish 19 Lite analyzes
 the game in the browser at 100 ms per position; the engine files are about
 1.8 MB and are cached with the PWA shell. Accuracy is an engine estimate,
 not Chess.com's score. Move labels use centipawn-loss thresholds: blunder
-at 300 cp, mistake at 100 cp, and good at 50 cp or less. Brilliant means
-the engine's best move that also sacrifices at least two pawns while
-keeping centipawn loss to 20 or less.
+at 300 cp, mistake at 100 cp, inaccuracy above 50 cp, and good at 50 cp or
+less. Brilliant means the engine's best move that also sacrifices at least
+two pawns while keeping centipawn loss to 20 or less.
 
 The summary also plots White's evaluation through the game, highlights
-large evaluation losses, and offers a jump to the biggest turning point.
-While reviewing moves, the selected move shows Stockfish's preferred move,
-evaluation change, and a short principal variation in coordinate notation.
-Forced-mate evaluations are called out where available. These are quick
-engine estimates, not natural-language explanations or Chess.com's official
-analysis.
+large evaluation losses, and lists defining moments. Select chart points or
+moment entries to jump to a position; previous/next controls navigate the
+moments during move review. Move classifications appear in the move list,
+and the selected move shows Stockfish's preferred move, evaluation change,
+and a short principal variation in coordinate notation. Forced-mate
+evaluations are called out where available. These are quick engine estimates,
+not natural-language explanations or Chess.com's official analysis.
 
 The bundled Stockfish.js 19 Lite single-threaded engine is GPL-3.0, like
 this repository. Its upstream source is
