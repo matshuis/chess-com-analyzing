@@ -1089,6 +1089,7 @@ const state = {
 
 let appMode = "review";
 let reviewView = "moves";
+let reviewPage = "selection";
 let lastReviewedGameIdx = -1;
 let gameAnalysisWorker = null;
 let gameAnalysisGeneration = 0;
@@ -1114,6 +1115,8 @@ const els = {
   summaryStatus: document.getElementById("summary-status"),
   summaryProgress: document.getElementById("summary-progress"),
   btnReviewMoves: document.getElementById("btn-review-moves"),
+  btnBackGames: document.getElementById("btn-back-games"),
+  btnSummaryBackGames: document.getElementById("btn-summary-back-games"),
   btnGameSummary: document.getElementById("btn-game-summary"),
   boardAndMoves: document.getElementById("board-and-moves"),
   board:        document.getElementById("board"),
@@ -2226,10 +2229,11 @@ function renderGameList() {
 
 function selectGame(idx) {
   stopChampionPlay();
-  state.selectedGameIdx = idx;
-  lastReviewedGameIdx = idx;
   const g = state.games[idx];
   if (!g) return;
+  state.selectedGameIdx = idx;
+  lastReviewedGameIdx = idx;
+  setReviewPage("game");
 
   const {
     positions, sanList,
@@ -2306,6 +2310,19 @@ function setReviewView(view) {
   els.btnGameSummary.hidden = appMode !== "review"
     || state.selectedGameIdx < 0
     || showSummary;
+  els.btnBackGames.hidden = appMode !== "review" || state.selectedGameIdx < 0 || showSummary;
+  els.btnSummaryBackGames.hidden = appMode !== "review" || state.selectedGameIdx < 0 || !showSummary;
+}
+
+function setReviewPage(page) {
+  if (page !== "selection" && page !== "game") {
+    throw new Error(`Unknown review page: ${page}`);
+  }
+  reviewPage = page;
+  document.body.classList.toggle(
+    "game-selection",
+    appMode === "review" && page === "selection",
+  );
 }
 
 function updateGameSummary(summary) {
@@ -2517,6 +2534,7 @@ function updateModeChrome() {
   const isReviewing = appMode === "review";
   document.body.classList.toggle("review-mode", isReviewing);
   document.body.classList.toggle("play-mode", !isReviewing);
+  document.body.classList.toggle("game-selection", isReviewing && reviewPage === "selection");
   els.reviewMode.setAttribute("aria-pressed", String(isReviewing));
   els.playMode.setAttribute("aria-pressed", String(!isReviewing));
 }
@@ -2592,6 +2610,7 @@ async function loadFromChessCom(username) {
   state.games = [];
   state.selectedGameIdx = -1;
   lastReviewedGameIdx = -1;
+  setReviewPage("selection");
   setReviewView("moves");
   renderGameList();
   els.gameTitle.textContent = "Select a game";
@@ -2642,7 +2661,6 @@ async function loadFromChessCom(username) {
     }
 
     setStatus(`Loaded ${state.games.length} games for ${username}.`);
-    if (state.games.length && !championPlay.active) selectGame(0);
   } catch (err) {
     if (err.name === "AbortError") {
       setStatus("Cancelled.");
@@ -2669,10 +2687,10 @@ async function tryLoadLocalGamesJson() {
     state.games = (data.games || [])
       .slice()
       .sort((a, b) => (b.end_time || 0) - (a.end_time || 0));
+    setReviewPage("selection");
     if (state.username) els.usernameIn.value = state.username;
     setStatus(`Loaded ${state.games.length} cached games from games.json.`);
     renderGameList();
-    if (state.games.length) selectGame(0);
     return true;
   } catch {
     return false;
@@ -3038,6 +3056,7 @@ function resetFreePlay() {
   cancelGameAnalysis();
   stopChampionPlay();
   state.selectedGameIdx = -1;
+  if (appMode === "review") setReviewPage("selection");
   state.positions = [initialPosition()];
   state.sanList = [];
   state.blunders = [null];
@@ -3116,6 +3135,8 @@ function init() {
   els.reviewMode.addEventListener("click", () => setAppMode("review"));
   els.playMode.addEventListener("click", () => setAppMode("play"));
   els.btnReviewMoves.addEventListener("click", () => setReviewView("moves"));
+  els.btnBackGames.addEventListener("click", () => setReviewPage("selection"));
+  els.btnSummaryBackGames.addEventListener("click", () => setReviewPage("selection"));
   els.btnGameSummary.addEventListener("click", () => setReviewView("summary"));
   document.getElementById("btn-champion").addEventListener("click", startChampionPlay);
   document.getElementById("btn-champion-retry").addEventListener("click", requestChampionReply);

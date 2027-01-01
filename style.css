@@ -110,6 +110,24 @@ body.play-mode #board-and-moves {
   justify-content: center;
 }
 
+body.review-mode.game-selection main,
+body.review-mode:not(.game-selection) main {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.review-mode.game-selection #board-pane,
+body.review-mode:not(.game-selection) #game-list-pane {
+  display: none;
+}
+
+body.review-mode.game-selection #game-list-pane {
+  border-right: 0;
+}
+
+body.review-mode.game-selection #btn-toggle-games {
+  display: none;
+}
+
 #game-summary[hidden],
 #game-header[hidden],
 #board-and-moves[hidden],
@@ -148,6 +166,14 @@ body.play-mode #game-summary {
   font-size: 0.8rem;
 }
 
+.summary-actions,
+.game-header-actions {
+  display: flex;
+  align-items: flex-start;
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+
 .summary-heading button {
   flex: 0 0 auto;
   padding: 0.4rem 0.65rem;
@@ -156,6 +182,23 @@ body.play-mode #game-summary {
   background: var(--accent-2);
   color: white;
   cursor: pointer;
+}
+
+.back-to-games {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#game-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 #summary-status {
@@ -295,6 +338,16 @@ body.games-collapsed main {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.game-list-heading {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.game-list-heading h2 {
+  margin: 0;
+  font-size: 1rem;
 }
 
 .filter-row {
@@ -863,8 +916,17 @@ body.games-collapsed main {
     border-bottom: 1px solid var(--border);
   }
 
+  body.review-mode.game-selection #game-list-pane {
+    flex: 1 1 0;
+    border-bottom: 0;
+  }
+
   #game-list-pane.collapsed {
     flex-basis: 2.8rem;
+  }
+
+  .game-list-heading {
+    padding: 0.55rem;
   }
 
   #game-list-pane .filter-row {
@@ -902,6 +964,11 @@ body.games-collapsed main {
   }
 
   .summary-heading button {
+    padding: 0.35rem 0.45rem;
+    font-size: 0.78rem;
+  }
+
+  .back-to-games {
     padding: 0.35rem 0.45rem;
     font-size: 0.78rem;
   }

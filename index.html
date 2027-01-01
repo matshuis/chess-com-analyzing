@@ -10,7 +10,7 @@
     <link rel="icon" href="app-icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body class="review-mode">
+  <body class="review-mode game-selection">
     <header>
       <h1>chess.com analyzer</h1>
       <nav id="mode-switch" aria-label="App mode">
@@ -34,6 +34,9 @@
 
     <main>
       <aside id="game-list-pane">
+        <div class="game-list-heading">
+          <h2>Choose a game to review</h2>
+        </div>
         <div class="filter-row">
           <input id="filter-input" type="search" placeholder="Filter by opponent / time class..." />
           <button id="btn-toggle-games" type="button" title="Collapse games panel" aria-label="Collapse games panel">«</button>
@@ -48,7 +51,10 @@
               <h2 id="summary-heading">Game summary</h2>
               <p id="summary-game-label"></p>
             </div>
-            <button id="btn-review-moves" type="button">Review moves</button>
+            <div class="summary-actions">
+              <button id="btn-summary-back-games" class="back-to-games" type="button">Back to games</button>
+              <button id="btn-review-moves" type="button">Review moves</button>
+            </div>
           </div>
           <p id="summary-status" role="status" aria-live="polite"></p>
           <progress id="summary-progress" max="1" value="0" aria-label="Game analysis progress"></progress>
@@ -82,7 +88,10 @@
             <h2 id="game-title">Select a game</h2>
             <p id="game-subtitle"></p>
           </div>
-          <button id="btn-game-summary" type="button" hidden>Game summary</button>
+          <div class="game-header-actions">
+            <button id="btn-back-games" class="back-to-games" type="button" hidden>Back to games</button>
+            <button id="btn-game-summary" type="button" hidden>Game summary</button>
+          </div>
         </div>
         <div id="champion-controls">
           <label for="champion-checkpoint">Checkpoint</label>

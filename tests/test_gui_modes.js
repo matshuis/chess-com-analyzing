@@ -76,3 +76,13 @@ test("returning to review restores the previously selected game", () => {
   assert.equal(run("restoredGame"), 1);
   assert.equal(run("state.selectedGameIdx"), 1);
 });
+
+test("review page navigation separates game selection from game review", () => {
+  const { body, run } = setup();
+
+  run('setReviewPage("game")');
+  assert.equal(body.classList.contains("game-selection"), false);
+
+  run('setReviewPage("selection")');
+  assert.equal(body.classList.contains("game-selection"), true);
+});
