@@ -53,3 +53,59 @@ test("engine scores produce separate per-side accuracy and move counts", () => {
     assert.ok(summary[side].accuracy >= 0 && summary[side].accuracy <= 100);
   }
 });
+
+test("per-move analysis includes Stockfish's choice, line, and largest swing", () => {
+  const run = setup();
+  const report = run(`
+    const positions = [];
+    for (const sideToMove of ["w", "b", "w", "b", "w"]) {
+      const position = initialPosition();
+      position.sideToMove = sideToMove;
+      positions.push(position);
+    }
+    summarizeEngineScores(
+      positions,
+      [300, 50, 200, -180, 130],
+      ["e2e4", "e7e5", "b2b3", "a7a6"],
+      ["a2a3", "a7a6", "b2b3", "a7a6"],
+      [["e2e4", "e7e5"], ["e7e5"], ["b2b3"], ["a7a6"]],
+      [],
+      ["a3", "a6", "b3", "a6"],
+    );
+  `);
+
+  assert.equal(report.moves[0].playedSan, "a3");
+  assert.equal(report.moves[0].bestMove, "e2e4");
+  assert.deepEqual(Array.from(report.moves[0].principalVariation), ["e2e4", "e7e5"]);
+  assert.equal(report.moves[0].category, "Blunder");
+  assert.equal(report.keyMomentIndex, 0);
+  assert.equal(report.positions[1].whiteScore, -50);
+});
+
+test("mate evaluations preserve the winner and distinguish a terminal mate", () => {
+  const run = setup();
+  const result = run(`
+    const positions = [initialPosition(), initialPosition(), initialPosition()];
+    positions[0].sideToMove = "w";
+    positions[1].sideToMove = "b";
+    positions[2].sideToMove = "w";
+    const report = summarizeEngineScores(
+      positions,
+      [99_700, -100_000, -100_000],
+      ["e2e4", "e7e5"],
+      ["e2e4", "e7e5"],
+      [],
+      [3, 0, 0],
+    );
+    ({
+      alert: report.mateAlert,
+      delivery: formatMateScore(3, "w"),
+      terminal: formatMateScore(0, "w"),
+    });
+  `);
+
+  assert.equal(result.alert.winner, "White");
+  assert.equal(result.alert.mate, 3);
+  assert.equal(result.delivery, "Mate in 3 for White");
+  assert.equal(result.terminal, "Checkmate for Black");
+});

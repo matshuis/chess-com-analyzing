@@ -1093,6 +1093,7 @@ let reviewPage = "selection";
 let lastReviewedGameIdx = -1;
 let gameAnalysisWorker = null;
 let gameAnalysisGeneration = 0;
+let activeGameAnalysis = null;
 const gameAnalysisCache = new WeakMap();
 
 const els = {
@@ -1114,6 +1115,11 @@ const els = {
   summaryLabel: document.getElementById("summary-game-label"),
   summaryStatus: document.getElementById("summary-status"),
   summaryProgress: document.getElementById("summary-progress"),
+  evaluationChart: document.getElementById("evaluation-chart"),
+  summaryMateAlert: document.getElementById("summary-mate-alert"),
+  summaryKeyMoment: document.getElementById("summary-key-moment"),
+  summaryKeyMomentText: document.getElementById("summary-key-moment-text"),
+  btnJumpKeyMoment: document.getElementById("btn-jump-key-moment"),
   btnReviewMoves: document.getElementById("btn-review-moves"),
   btnBackGames: document.getElementById("btn-back-games"),
   btnSummaryBackGames: document.getElementById("btn-summary-back-games"),
@@ -1137,6 +1143,11 @@ const els = {
   feedback:     document.getElementById("move-feedback"),
   hangingWarn:  document.getElementById("hanging-warn"),
   openingInfo:  document.getElementById("opening-info"),
+  engineMoveFeedback: document.getElementById("engine-move-feedback"),
+  engineFeedbackHeading: document.getElementById("engine-feedback-heading"),
+  engineFeedbackEval: document.getElementById("engine-feedback-eval"),
+  engineFeedbackBest: document.getElementById("engine-feedback-best"),
+  engineFeedbackLine: document.getElementById("engine-feedback-line"),
 };
 
 function buildBoardSquares() {
@@ -1462,6 +1473,7 @@ function setPly(p) {
   highlightActivePly();
   renderPlayerBars();
   renderMoveFeedback();
+  renderEngineMoveFeedback();
   renderHangingWarning();
   renderOpeningInfo();
   renderForkArrows();
@@ -1469,6 +1481,41 @@ function setPly(p) {
   freePlay.selected = -1;
   freePlay.legalForSelected = [];
   renderSelection();
+}
+
+function renderEngineMoveFeedback() {
+  const panel = els.engineMoveFeedback;
+  if (!panel) return;
+  panel.hidden = true;
+  if (!activeGameAnalysis || state.ply <= 0) return;
+
+  const move = activeGameAnalysis.moves[state.ply - 1];
+  if (!move) return;
+  const before = activeGameAnalysis.positions[state.ply - 1];
+  const after = activeGameAnalysis.positions[state.ply];
+  const side = move.side === "white" ? "White" : "Black";
+  const quality = move.category || (move.isBestMove
+    ? "engine's top choice"
+    : "small evaluation change");
+  els.engineFeedbackHeading.textContent =
+    `${side} played ${move.playedSan || formatUciMove(move.playedMove)} — ${quality}`;
+  els.engineFeedbackEval.textContent =
+    `White's evaluation: ${formatPositionEvaluation(before)} → `
+    + `${formatPositionEvaluation(after)}. Evaluation loss: `
+    + `${formatMoveEvaluationLoss(move.lossCp)}.`;
+  els.engineFeedbackBest.textContent = move.isBestMove
+    ? "This was Stockfish's top move."
+    : `Stockfish preferred ${formatUciMove(move.bestMove)}.`;
+  const line = move.principalVariation
+    .slice(0, 5)
+    .map(formatUciMove)
+    .filter(Boolean)
+    .join(" ");
+  els.engineFeedbackLine.hidden = !line;
+  els.engineFeedbackLine.textContent = line
+    ? `Best line from before the move (square notation): ${line}`
+    : "";
+  panel.hidden = false;
 }
 
 function renderMoveFeedback() {
@@ -2231,6 +2278,7 @@ function selectGame(idx) {
   stopChampionPlay();
   const g = state.games[idx];
   if (!g) return;
+  clearGameAnalysisView();
   state.selectedGameIdx = idx;
   lastReviewedGameIdx = idx;
   setReviewPage("game");
@@ -2326,6 +2374,7 @@ function setReviewPage(page) {
 }
 
 function updateGameSummary(summary) {
+  activeGameAnalysis = summary;
   for (const side of ["white", "black"]) {
     const stats = summary[side];
     document.getElementById(`summary-${side}-accuracy`).textContent =
@@ -2335,6 +2384,119 @@ function updateGameSummary(summary) {
         String(stats[category]);
     }
   }
+  renderEvaluationChart(summary);
+
+  const mateAlert = summary.mateAlert;
+  els.summaryMateAlert.hidden = !mateAlert;
+  if (mateAlert) {
+    const moveNumber = Math.max(1, Math.ceil(mateAlert.ply / 2));
+    els.summaryMateAlert.textContent = `${formatMateScore(
+      mateAlert.mate,
+      mateAlert.sideToMove,
+    )} from around move ${moveNumber}.`;
+  }
+
+  const keyMove = summary.keyMomentIndex == null
+    ? null
+    : summary.moves[summary.keyMomentIndex];
+  els.summaryKeyMoment.hidden = !keyMove;
+  if (keyMove) {
+    const moveNumber = Math.ceil(keyMove.ply / 2);
+    const loss = formatMoveEvaluationLoss(keyMove.lossCp);
+    els.summaryKeyMomentText.textContent =
+      `Biggest swing: ${keyMove.side} move ${moveNumber} `
+      + `(${keyMove.playedSan || formatUciMove(keyMove.playedMove)}), ${loss}.`;
+  }
+  renderEngineMoveFeedback();
+}
+
+function clearGameAnalysisView() {
+  activeGameAnalysis = null;
+  for (const side of ["white", "black"]) {
+    document.getElementById(`summary-${side}-accuracy`).textContent = "—";
+    for (const category of ["blunders", "mistakes", "good", "brilliant"]) {
+      document.getElementById(`summary-${side}-${category}`).textContent = "—";
+    }
+  }
+  els.evaluationChart.replaceChildren();
+  els.evaluationChart.hidden = true;
+  els.summaryMateAlert.hidden = true;
+  els.summaryKeyMoment.hidden = true;
+  els.engineMoveFeedback.hidden = true;
+}
+
+function renderEvaluationChart(summary) {
+  const chart = els.evaluationChart;
+  const evaluations = summary.positions;
+  const namespace = "http://www.w3.org/2000/svg";
+  chart.replaceChildren();
+  chart.hidden = evaluations.length === 0;
+  if (!evaluations.length) return;
+
+  const add = (name, attributes, text = "") => {
+    const node = document.createElementNS(namespace, name);
+    for (const [key, value] of Object.entries(attributes)) {
+      node.setAttribute(key, value);
+    }
+    if (text) node.textContent = text;
+    chart.appendChild(node);
+    return node;
+  };
+  const left = 24;
+  const right = 616;
+  const centerY = 84;
+  const scaleY = 64;
+  const xFor = (ply) => evaluations.length === 1
+    ? (left + right) / 2
+    : left + (right - left) * ply / (evaluations.length - 1);
+  const yFor = (score) =>
+    centerY - Math.max(-800, Math.min(800, score)) * scaleY / 800;
+
+  add("line", { x1: left, y1: centerY, x2: right, y2: centerY, class: "eval-zero" });
+  add("text", { x: left, y: 14, class: "eval-axis-label" }, "White advantage");
+  add("text", { x: left, y: 174, class: "eval-axis-label" }, "Black advantage");
+  add("polyline", {
+    points: evaluations.map((position, ply) =>
+      `${xFor(ply)},${yFor(position.whiteScore)}`).join(" "),
+    class: "eval-line",
+  });
+
+  for (const move of summary.moves) {
+    if (move.lossCp < 100) continue;
+    const position = evaluations[move.ply];
+    add("circle", {
+      cx: xFor(move.ply),
+      cy: yFor(position.whiteScore),
+      r: move.lossCp >= 300 ? 4 : 3,
+      class: move.lossCp >= 300 ? "eval-blunder" : "eval-mistake",
+    });
+  }
+}
+
+function formatMateScore(mate, sideToMove) {
+  const winner = mate > 0
+    ? (sideToMove === "w" ? "White" : "Black")
+    : (sideToMove === "w" ? "Black" : "White");
+  return mate === 0 ? `Checkmate for ${winner}` : `Mate in ${Math.abs(mate)} for ${winner}`;
+}
+
+function formatPositionEvaluation(position) {
+  if (position.mate != null) {
+    return formatMateScore(position.mate, position.sideToMove);
+  }
+  const score = position.whiteScore;
+  return `${score > 0 ? "+" : ""}${(score / 100).toFixed(2)} for White`;
+}
+
+function formatUciMove(move) {
+  if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(move || "")) return move || "";
+  const promotion = move.length === 5 ? `=${move[4].toUpperCase()}` : "";
+  return `${move.slice(0, 2)}-${move.slice(2, 4)}${promotion}`;
+}
+
+function formatMoveEvaluationLoss(lossCp) {
+  if (lossCp >= 99_000) return "a mate score changed";
+  return `about ${(lossCp / 100).toFixed(2)} pawns of engine evaluation`;
 }
 
 function engineScoreToCp(type, value) {
@@ -2360,11 +2522,32 @@ function estimateMoveAccuracy(bestScore, playedScore) {
   );
 }
 
-function summarizeEngineScores(positions, scores, bestMoves, moves) {
+function summarizeEngineScores(
+  positions,
+  scores,
+  bestMoves,
+  moves,
+  principalVariations = [],
+  mateScores = [],
+  sanMoves = [],
+) {
   const summary = {
     white: { accuracyTotal: 0, moveCount: 0, blunders: 0, mistakes: 0, good: 0, brilliant: 0 },
     black: { accuracyTotal: 0, moveCount: 0, blunders: 0, mistakes: 0, good: 0, brilliant: 0 },
   };
+  const moveSummaries = [];
+  const positionSummaries = positions.map((position, ply) => {
+    const score = scores[ply];
+    const sideToMove = position.sideToMove;
+    return {
+      ply,
+      sideToMove,
+      whiteScore: sideToMove === "w" ? score : -score,
+      mate: mateScores[ply] ?? null,
+    };
+  });
+  let keyMomentIndex = null;
+  let largestLoss = 99;
 
   for (let ply = 1; ply < positions.length; ply++) {
     const side = positions[ply - 1].sideToMove === "w" ? "white" : "black";
@@ -2379,15 +2562,37 @@ function summarizeEngineScores(positions, scores, bestMoves, moves) {
       evaluatePosition(positions[ply]) - evaluatePosition(positions[ply - 1])
     ) * (side === "white" ? 1 : -1) * 100;
     const isBestMove = moves[ply - 1] === bestMoves[ply - 1];
+    let category = null;
 
     if (isBestMove && moverMaterialDelta <= -200 && centipawnLoss <= 20) {
       stats.brilliant++;
+      category = "Brilliant";
     } else if (centipawnLoss >= 300) {
       stats.blunders++;
+      category = "Blunder";
     } else if (centipawnLoss >= 100) {
       stats.mistakes++;
+      category = "Mistake";
     } else if (centipawnLoss <= 50) {
       stats.good++;
+      category = "Good";
+    }
+
+    moveSummaries.push({
+      ply,
+      side,
+      playedMove: moves[ply - 1],
+      playedSan: sanMoves[ply - 1] || "",
+      bestMove: bestMoves[ply - 1],
+      principalVariation: principalVariations[ply - 1] || [],
+      lossCp: centipawnLoss,
+      accuracy: estimateMoveAccuracy(bestScore, playedScore),
+      category,
+      isBestMove,
+    });
+    if (centipawnLoss > largestLoss) {
+      largestLoss = centipawnLoss;
+      keyMomentIndex = ply - 1;
     }
   }
 
@@ -2398,7 +2603,24 @@ function summarizeEngineScores(positions, scores, bestMoves, moves) {
     delete stats.accuracyTotal;
     delete stats.moveCount;
   }
-  return summary;
+  const matePosition = positionSummaries.find((position, ply) =>
+    ply < positionSummaries.length - 1 && position.mate != null);
+  const mateAlert = matePosition
+    ? {
+      ...matePosition,
+      winner: matePosition.mate > 0
+        ? (matePosition.sideToMove === "w" ? "White" : "Black")
+        : (matePosition.sideToMove === "w" ? "Black" : "White"),
+    }
+    : null;
+
+  return {
+    ...summary,
+    positions: positionSummaries,
+    moves: moveSummaries,
+    keyMomentIndex,
+    mateAlert,
+  };
 }
 
 function moveToUci(before, after) {
@@ -2437,8 +2659,12 @@ function startGameAnalysis(game) {
     moveToUci(positions[index], position));
   const scores = new Array(positions.length);
   const bestMoves = new Array(positions.length);
+  const principalVariations = new Array(positions.length);
+  const mateScores = new Array(positions.length);
   let positionIndex = 0;
   let currentScore = null;
+  let currentMate = null;
+  let currentPv = null;
 
   els.summaryProgress.hidden = false;
   els.summaryProgress.max = positions.length;
@@ -2470,20 +2696,34 @@ function startGameAnalysis(game) {
         const history = moves.slice(0, positionIndex);
         worker.postMessage(`position startpos${history.length ? ` moves ${history.join(" ")}` : ""}`);
         currentScore = null;
+        currentMate = null;
+        currentPv = null;
         worker.postMessage("go movetime 100");
       } else if (line.startsWith("info ")) {
         const match = line.match(/\bscore (cp|mate) (-?\d+)\b/);
-        if (match) currentScore = engineScoreToCp(match[1], match[2]);
+        if (match) {
+          currentScore = engineScoreToCp(match[1], match[2]);
+          currentMate = match[1] === "mate" ? Number(match[2]) : null;
+        }
+        const pvMatch = line.match(/\bpv\s+(.+)$/);
+        if (pvMatch) currentPv = pvMatch[1].trim().split(/\s+/);
       } else if (line.startsWith("bestmove ")) {
         if (currentScore == null && legalMoves(positions[positionIndex]).length === 0) {
-          currentScore = isCheckmate(positions[positionIndex]) ? -100_000 : 0;
+          const checkmate = isCheckmate(positions[positionIndex]);
+          currentScore = checkmate ? -100_000 : 0;
+          currentMate = checkmate ? 0 : null;
         }
         if (currentScore == null) {
           fail(`No evaluation returned for position ${positionIndex + 1}`);
           return;
         }
         scores[positionIndex] = currentScore;
-        bestMoves[positionIndex] = line.split(/\s+/)[1];
+        mateScores[positionIndex] = currentMate;
+        const bestMove = line.split(/\s+/)[1];
+        bestMoves[positionIndex] = bestMove;
+        principalVariations[positionIndex] = currentPv?.length
+          ? currentPv
+          : (bestMove && bestMove !== "(none)" ? [bestMove] : []);
         positionIndex++;
         els.summaryProgress.value = positionIndex;
 
@@ -2495,9 +2735,19 @@ function startGameAnalysis(game) {
           const history = moves.slice(0, positionIndex);
           worker.postMessage(`position startpos${history.length ? ` moves ${history.join(" ")}` : ""}`);
           currentScore = null;
+          currentMate = null;
+          currentPv = null;
           worker.postMessage("go movetime 100");
         } else {
-          const summary = summarizeEngineScores(positions, scores, bestMoves, moves);
+          const summary = summarizeEngineScores(
+            positions,
+            scores,
+            bestMoves,
+            moves,
+            principalVariations,
+            mateScores,
+            state.sanList.slice(),
+          );
           gameAnalysisCache.set(game, summary);
           updateGameSummary(summary);
           els.summaryStatus.textContent =
@@ -2610,6 +2860,7 @@ async function loadFromChessCom(username) {
   state.games = [];
   state.selectedGameIdx = -1;
   lastReviewedGameIdx = -1;
+  clearGameAnalysisView();
   setReviewPage("selection");
   setReviewView("moves");
   renderGameList();
@@ -3055,6 +3306,7 @@ function onBoardClick(ev) {
 function resetFreePlay() {
   cancelGameAnalysis();
   stopChampionPlay();
+  clearGameAnalysisView();
   state.selectedGameIdx = -1;
   if (appMode === "review") setReviewPage("selection");
   state.positions = [initialPosition()];
@@ -3138,6 +3390,12 @@ function init() {
   els.btnBackGames.addEventListener("click", () => setReviewPage("selection"));
   els.btnSummaryBackGames.addEventListener("click", () => setReviewPage("selection"));
   els.btnGameSummary.addEventListener("click", () => setReviewView("summary"));
+  els.btnJumpKeyMoment.addEventListener("click", () => {
+    const moveIndex = activeGameAnalysis?.keyMomentIndex;
+    if (moveIndex == null) return;
+    setReviewView("moves");
+    setPly(moveIndex + 1);
+  });
   document.getElementById("btn-champion").addEventListener("click", startChampionPlay);
   document.getElementById("btn-champion-retry").addEventListener("click", requestChampionReply);
   document.getElementById("btn-champion-claim").addEventListener("click", () => requestChampionReply(true));

@@ -213,6 +213,77 @@ body.play-mode #game-summary {
   accent-color: var(--accent);
 }
 
+#evaluation-chart {
+  width: 100%;
+  max-height: 11rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel-2);
+}
+
+#evaluation-chart[hidden],
+#summary-mate-alert[hidden],
+#summary-key-moment[hidden],
+#engine-move-feedback[hidden],
+#engine-feedback-line[hidden] {
+  display: none;
+}
+
+#evaluation-chart .eval-zero {
+  stroke: var(--border);
+  stroke-dasharray: 4 4;
+}
+
+#evaluation-chart .eval-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+#evaluation-chart .eval-axis-label {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+#evaluation-chart .eval-blunder { fill: var(--loss); }
+#evaluation-chart .eval-mistake { fill: #e0b75f; }
+
+#summary-mate-alert {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--loss);
+  border-radius: 5px;
+  color: var(--loss);
+  font-weight: 600;
+}
+
+#summary-key-moment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel-2);
+}
+
+#summary-key-moment p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+#summary-key-moment button {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--accent-2);
+  border-radius: 4px;
+  background: var(--accent-2);
+  color: white;
+  cursor: pointer;
+}
+
 #summary-scorecards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -739,6 +810,33 @@ body.games-collapsed main {
   color: var(--win);
   border-color: var(--bf-border);
   background: var(--bf-bg);
+}
+
+#engine-move-feedback {
+  flex: 0 0 auto;
+  max-height: 8rem;
+  overflow-y: auto;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+#engine-move-feedback h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+}
+
+#engine-move-feedback p {
+  margin: 0.15rem 0 0;
+}
+
+#engine-feedback-line {
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
 }
 
 /* Opening-book panel: shown below the alarm balloon when the

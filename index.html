@@ -58,6 +58,18 @@
           </div>
           <p id="summary-status" role="status" aria-live="polite"></p>
           <progress id="summary-progress" max="1" value="0" aria-label="Game analysis progress"></progress>
+          <svg
+            id="evaluation-chart"
+            viewBox="0 0 640 180"
+            role="img"
+            aria-label="Stockfish evaluation through the game; positive values favor White"
+            hidden
+          ></svg>
+          <div id="summary-mate-alert" role="status" hidden></div>
+          <div id="summary-key-moment" hidden>
+            <p id="summary-key-moment-text"></p>
+            <button id="btn-jump-key-moment" type="button">Review turning point</button>
+          </div>
           <div id="summary-scorecards">
             <article class="summary-player-card">
               <h3 id="summary-white-name">White</h3>
@@ -80,7 +92,7 @@
               </dl>
             </article>
           </div>
-          <p class="summary-note">Stockfish estimate, not Chess.com accuracy. Move labels use engine evaluation loss.</p>
+          <p class="summary-note">Stockfish estimate, not Chess.com accuracy. The graph uses White's perspective; red marks blunders and amber marks mistakes.</p>
         </section>
 
         <div id="game-header">
@@ -153,6 +165,12 @@
           </div>
 
           <div id="moves-column">
+            <section id="engine-move-feedback" aria-live="polite" hidden>
+              <h3 id="engine-feedback-heading"></h3>
+              <p id="engine-feedback-eval"></p>
+              <p id="engine-feedback-best"></p>
+              <p id="engine-feedback-line"></p>
+            </section>
             <div id="move-feedback" hidden></div>
             <div id="hanging-warn" hidden></div>
             <div id="opening-info" hidden></div>
