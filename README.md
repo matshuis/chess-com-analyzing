@@ -32,6 +32,18 @@ uv run server.py
 #    (or open http://localhost:8000/?user=<name> to auto-load)
 ```
 
+### Install on Android
+
+The analyzer is an installable Progressive Web App (PWA). Deploy it over
+HTTPS, open it in Chrome on Android, then use Chrome's **Install app** or
+**Add to Home screen** option. For local testing, `localhost` is also a
+secure context; a phone accessing the development server by computer IP
+needs HTTPS for service-worker installation.
+
+The app shell is cached for offline startup. Loading games from chess.com
+and playing against the Python champion still require their respective
+network services.
+
 The web UI fetches archives directly from chess.com's public API
 (`https://api.chess.com/pub/player/<user>/games/archives`). Games
 appear in the list incrementally as each monthly archive arrives.

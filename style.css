@@ -593,3 +593,195 @@ body.games-collapsed main {
 .sq.hanging {
   box-shadow: inset 0 0 0 3px #e0b75f;
 }
+
+@media (max-width: 760px) {
+  :root {
+    --sq-size: clamp(
+      24px,
+      min(calc((100vw - 64px) / 8), calc((100dvh - 440px) / 8)),
+      48px
+    );
+  }
+
+  html, body {
+    height: 100%;
+    min-height: 0;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  header {
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.65rem;
+  }
+
+  header h1 {
+    flex: 0 0 auto;
+    font-size: 0.95rem;
+  }
+
+  #load-form {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.3rem;
+  }
+
+  #load-form input[type="text"] {
+    min-width: 0;
+    width: 100%;
+    padding: 0.3rem 0.45rem;
+    font-size: 0.8rem;
+  }
+
+  #load-form button {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  #status-label {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  main,
+  body.games-collapsed main {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #game-list-pane,
+  #game-list-pane.collapsed {
+    flex: 0 0 clamp(5rem, 12dvh, 7rem);
+    max-height: none;
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #game-list-pane.collapsed {
+    flex-basis: 2.8rem;
+  }
+
+  #game-list-pane .filter-row {
+    flex: 0 0 auto;
+    padding: 0.3rem;
+  }
+
+  #game-list li {
+    padding: 0.35rem 0.55rem;
+  }
+
+  #board-pane {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0.35rem 0.5rem max(0.35rem, env(safe-area-inset-bottom));
+    gap: 0.25rem;
+  }
+
+  #champion-controls {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0.25rem 0.35rem;
+    margin-bottom: 0;
+    font-size: 0.75rem;
+  }
+
+  #champion-controls label {
+    white-space: nowrap;
+  }
+
+  #champion-controls label[for="champion-checkpoint"] {
+    grid-column: 1;
+  }
+
+  #champion-checkpoint {
+    grid-column: 2 / -1;
+    min-width: 0;
+    width: 100%;
+  }
+
+  #champion-controls label[for="champion-device"] {
+    grid-column: 1;
+  }
+
+  #champion-device {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  #champion-controls label[for="champion-simulations"] {
+    grid-column: 3;
+  }
+
+  #champion-simulations {
+    grid-column: 4;
+    width: 100%;
+    min-width: 0;
+  }
+
+  #champion-controls label[for="champion-color"] {
+    grid-column: 1;
+  }
+
+  #champion-color {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  #champion-controls button {
+    grid-column: 3 / -1;
+    min-width: 0;
+    padding: 0.3rem 0.4rem;
+    font-size: 0.75rem;
+  }
+
+  #champion-status {
+    grid-column: 1 / -1;
+  }
+
+  #board-and-moves {
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #board-column {
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.2rem;
+  }
+
+  #moves-column {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 0;
+  }
+
+  #move-list {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+  }
+}

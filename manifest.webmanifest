@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Chess.com Analyzer",
+  "short_name": "Chess Analyzer",
+  "description": "Review and analyze your chess.com games.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#262522",
+  "theme_color": "#262522",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
