@@ -10,9 +10,13 @@
     <link rel="icon" href="app-icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <body class="review-mode">
     <header>
       <h1>chess.com analyzer</h1>
+      <nav id="mode-switch" aria-label="App mode">
+        <button id="btn-review-mode" type="button" aria-pressed="true">Review games</button>
+        <button id="btn-play-mode" type="button" aria-pressed="false">Play</button>
+      </nav>
       <form id="load-form">
         <input
           id="username-input"

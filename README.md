@@ -14,11 +14,11 @@ PyTorch, NumPy, and python-chess (see `pyproject.toml` and `uv.lock`).
 - `server.py` — tiny static file server (uses `http.server`) so the
   browser can load the assets locally.
 - `index.html`, `style.css`, `app.js` — the web UI:
-  - header: chess.com username input + Load button
-  - left pane: filterable list of games
-  - right pane: a chess board (Unicode pieces) and a clickable move list
-  - navigate plies with `◀`/`▶` buttons, the move list, or the
-    `←`/`→`/`Home`/`End` keys.
+  - **Review games:** load a chess.com username, filter games, and replay
+    moves with the board controls, move list, or keyboard.
+  - **Play:** use the board for free play or start a game against the
+    champion; this mode hides the game browser and replay controls.
+  - Switching back to review restores the previously selected game.
 - `pieces.svg` — original vector chess pieces for the green-and-cream
   board; no external artwork or network-loaded assets are required.
 

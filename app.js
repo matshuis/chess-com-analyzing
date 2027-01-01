@@ -1087,8 +1087,13 @@ const state = {
   hintsEnabled: true,
 };
 
+let appMode = "review";
+let lastReviewedGameIdx = -1;
+
 const els = {
   form:         document.getElementById("load-form"),
+  reviewMode:   document.getElementById("btn-review-mode"),
+  playMode:     document.getElementById("btn-play-mode"),
   usernameIn:   document.getElementById("username-input"),
   loadBtn:      document.getElementById("load-btn"),
   cancelBtn:    document.getElementById("cancel-btn"),
@@ -2210,6 +2215,7 @@ function renderGameList() {
 function selectGame(idx) {
   stopChampionPlay();
   state.selectedGameIdx = idx;
+  lastReviewedGameIdx = idx;
   const g = state.games[idx];
   if (!g) return;
 
@@ -2277,6 +2283,35 @@ function setGameListCollapsed(collapsed) {
     btn.title = label;
     btn.setAttribute("aria-label", label);
   }
+}
+
+function updateModeChrome() {
+  const isReviewing = appMode === "review";
+  document.body.classList.toggle("review-mode", isReviewing);
+  document.body.classList.toggle("play-mode", !isReviewing);
+  els.reviewMode.setAttribute("aria-pressed", String(isReviewing));
+  els.playMode.setAttribute("aria-pressed", String(!isReviewing));
+}
+
+function setAppMode(mode) {
+  if (mode === appMode) return;
+  if (mode !== "review" && mode !== "play") {
+    throw new Error(`Unknown app mode: ${mode}`);
+  }
+
+  if (appMode === "review" && state.selectedGameIdx >= 0) {
+    lastReviewedGameIdx = state.selectedGameIdx;
+  }
+  appMode = mode;
+
+  if (mode === "play") {
+    resetFreePlay();
+  } else if (lastReviewedGameIdx >= 0 && state.games[lastReviewedGameIdx]) {
+    selectGame(lastReviewedGameIdx);
+  } else {
+    resetFreePlay();
+  }
+  updateModeChrome();
 }
 
 // ---- Loading ---------------------------------------------------------
@@ -2547,7 +2582,7 @@ async function startChampionPlay() {
 }
 
 function freePlayActive() {
-  return state.selectedGameIdx === -1;
+  return appMode === "play" && state.selectedGameIdx === -1;
 }
 
 function currentPosition() {
@@ -2819,6 +2854,7 @@ function toggleHints() {
 
 // ---- Wire-up ---------------------------------------------------------
 function init() {
+  updateModeChrome();
   buildBoardSquares();
   // Bootstrap the parallel annotation arrays for free-play mode so the
   // existing render machinery (which indexes blunders[ply], etc.) works
@@ -2843,6 +2879,8 @@ function init() {
   });
   els.btnReset?.addEventListener("click", resetFreePlay);
   els.btnHints.addEventListener("click", toggleHints);
+  els.reviewMode.addEventListener("click", () => setAppMode("review"));
+  els.playMode.addEventListener("click", () => setAppMode("play"));
   document.getElementById("btn-champion").addEventListener("click", startChampionPlay);
   document.getElementById("btn-champion-retry").addEventListener("click", requestChampionReply);
   document.getElementById("btn-champion-claim").addEventListener("click", () => requestChampionReply(true));
@@ -2864,6 +2902,7 @@ function init() {
   });
 
   document.addEventListener("keydown", (ev) => {
+    if (appMode !== "review") return;
     if (ev.target.tagName === "INPUT") return;
     if      (ev.key === "ArrowLeft")  { setPly(state.ply - 1); ev.preventDefault(); }
     else if (ev.key === "ArrowRight") { setPly(state.ply + 1); ev.preventDefault(); }
