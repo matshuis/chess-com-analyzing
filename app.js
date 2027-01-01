@@ -2408,6 +2408,7 @@ function startGameAnalysis(game) {
   const generation = gameAnalysisGeneration;
   const cached = gameAnalysisCache.get(game);
   if (cached) {
+    els.summaryProgress.hidden = false;
     updateGameSummary(cached);
     els.summaryStatus.textContent = "Analysis complete (Stockfish 19 Lite).";
     els.summaryProgress.value = els.summaryProgress.max;
