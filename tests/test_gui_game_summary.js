@@ -4,13 +4,32 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
 
+function element(tagName = "div") {
+  const attributes = new Map();
+  return {
+    tagName,
+    attributes,
+    children: [],
+    classList: { toggle() {} },
+    addEventListener() {},
+    appendChild(child) { this.children.push(child); },
+    replaceChildren() { this.children = []; },
+    setAttribute(name, value) { attributes.set(name, value); },
+    toggleAttribute(name, force) {
+      if (force) attributes.set(name, "");
+      else attributes.delete(name);
+    },
+  };
+}
+
 function setup() {
   const elements = new Map();
   const document = {
     getElementById(id) {
-      if (!elements.has(id)) elements.set(id, { classList: { toggle() {} }, addEventListener() {} });
+      if (!elements.has(id)) elements.set(id, element());
       return elements.get(id);
     },
+    createElementNS(_namespace, tagName) { return element(tagName); },
     body: { classList: { toggle() {} } },
     addEventListener() {},
   };
@@ -108,4 +127,15 @@ test("mate evaluations preserve the winner and distinguish a terminal mate", () 
   assert.equal(result.alert.mate, 3);
   assert.equal(result.delivery, "Mate in 3 for White");
   assert.equal(result.terminal, "Checkmate for Black");
+});
+
+test("evaluation chart is unhidden after positions are rendered", () => {
+  const run = setup();
+  run('renderEvaluationChart({ positions: [{ whiteScore: 25 }], moves: [] })');
+  const chart = run('document.getElementById("evaluation-chart")');
+
+  assert.equal(chart.attributes.has("hidden"), false);
+  assert.ok(chart.children.some(child => child.tagName === "polyline"));
+  run('renderEvaluationChart({ positions: [], moves: [] })');
+  assert.equal(chart.attributes.has("hidden"), true);
 });

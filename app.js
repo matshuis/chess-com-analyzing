@@ -2419,7 +2419,7 @@ function clearGameAnalysisView() {
     }
   }
   els.evaluationChart.replaceChildren();
-  els.evaluationChart.hidden = true;
+  els.evaluationChart.setAttribute("hidden", "");
   els.summaryMateAlert.hidden = true;
   els.summaryKeyMoment.hidden = true;
   els.engineMoveFeedback.hidden = true;
@@ -2430,7 +2430,7 @@ function renderEvaluationChart(summary) {
   const evaluations = summary.positions;
   const namespace = "http://www.w3.org/2000/svg";
   chart.replaceChildren();
-  chart.hidden = evaluations.length === 0;
+  chart.toggleAttribute("hidden", evaluations.length === 0);
   if (!evaluations.length) return;
 
   const add = (name, attributes, text = "") => {
